@@ -2,12 +2,12 @@
 //! a stick. The cameras get the mouse themselves (camera.rs), so here the mouse's sideways
 //! movement becomes that stick.
 
-/// What the game reads all the time while the cable is out: MINIGAME_MOVE_LR / MINIGAME_MOVE_UD
-/// (push, pull), SCRIPT_RUP (reset), SCRIPT_RS, SCRIPT_RRIGHT (exit)...
-/// Cartel Heist vault reads the move axes and SCRIPT_RRIGHT but not always SCRIPT_RUP/RS.
-const READS: [usize; 3] = [0x2F6, MOVE, 0x2C0];
+/// What the game reads while the cable is out (Safe Word): MINIGAME_MOVE_LR / MINIGAME_MOVE_UD
+/// (push, pull), SCRIPT_RUP (reset), SCRIPT_RS, SCRIPT_RRIGHT (exit). Cartel Heist reads the
+/// move axes but not reliably the script buttons every frame, so only MOVE is required.
+const READS: [usize; 1] = [MOVE];
 /// Optional cable actions watched for diagnostics (not required for detection).
-const OPTIONAL: [usize; 2] = [0x2BD, 0x2C6];
+const OPTIONAL: [usize; 4] = [0x2F6, 0x2BD, 0x2C6, 0x2C0];
 /// MINIGAME_MOVE_UD: a read of it starts the look at the others.
 pub const MOVE: usize = 0x2F7;
 
@@ -65,12 +65,12 @@ mod tests {
         // Run 123: the cable (both sets seen), then the drill before it, and on foot.
         let cable = [0x2F6, 0x2F7, 0x2BD, 0x2C6, 0x2C0, 0x2C8];
         assert!(guiding(|id| cable.contains(&id)));
-        // Cartel Heist: move axes + exit only (no reset / RS).
-        assert!(guiding(|id| [0x2F6, 0x2F7, 0x2C0].contains(&id)));
+        // Cartel Heist: move axis only (script buttons not read continuously).
+        assert!(guiding(|id| [0x2F7].contains(&id)));
         assert!(!guiding(|id| [0x2C0, 0x2C1, 0x2C2, 0x2C3, 0x2C4, 0x2C8, 0x2BE].contains(&id)));
         assert!(!guiding(|_| false));
         let names = include_str!("../../../data/actions.tsv");
-        for (id, name) in READS.iter().chain(&OPTIONAL).zip(["MINIGAME_MOVE_LR", "MINIGAME_MOVE_UD", "SCRIPT_RRIGHT", "SCRIPT_RUP", "SCRIPT_RS"]) {
+        for (id, name) in READS.iter().chain(&OPTIONAL).zip(["MINIGAME_MOVE_UD", "MINIGAME_MOVE_LR", "SCRIPT_RUP", "SCRIPT_RS", "SCRIPT_RRIGHT"]) {
             let line = names.lines().find(|l| l.starts_with(&alloc::format!("{id:#05x}\t"))).unwrap();
             assert!(line.trim_end().ends_with(&alloc::format!("\tINPUT_{name}")), "{line}");
         }
