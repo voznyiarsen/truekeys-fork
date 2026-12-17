@@ -8,19 +8,16 @@
 const READS: [usize; 3] = [0x2F6, MOVE, 0x2C0];
 /// Optional cable actions watched for diagnostics (not required for detection).
 const OPTIONAL: [usize; 2] = [0x2BD, 0x2C6];
-/// ...while it reads neither LOOK_LR nor LOOK_UD (on foot the camera is read every frame; the
-/// cable minigame drives look through the hook instead).
-const QUIET: [usize; 2] = [0x06, 0x07];
 /// MINIGAME_MOVE_UD: a read of it starts the look at the others.
 pub const MOVE: usize = 0x2F7;
 
 pub fn watches_action(id: usize) -> bool {
-    READS.contains(&id) || OPTIONAL.contains(&id) || QUIET.contains(&id)
+    READS.contains(&id) || OPTIONAL.contains(&id)
 }
 
 /// The cable is being guided, by what the game has read lately.
 pub fn guiding(read: impl Fn(usize) -> bool) -> bool {
-    READS.iter().all(|&id| read(id)) && !QUIET.iter().any(|&id| read(id))
+    READS.iter().all(|&id| read(id))
 }
 
 /// Mouse counts worth a second of the stick fully to one side.
@@ -68,10 +65,12 @@ mod tests {
         // Run 123: the cable (both sets seen), then the drill before it, and on foot.
         let cable = [0x2F6, 0x2F7, 0x2BD, 0x2C6, 0x2C0, 0x2C8];
         assert!(guiding(|id| cable.contains(&id)));
+        // Cartel Heist: move axes + exit only (no reset / RS).
+        assert!(guiding(|id| [0x2F6, 0x2F7, 0x2C0].contains(&id)));
         assert!(!guiding(|id| [0x2C0, 0x2C1, 0x2C2, 0x2C3, 0x2C4, 0x2C8, 0x2BE].contains(&id)));
-        assert!(!guiding(|_| true) && !guiding(|_| false));
+        assert!(!guiding(|_| false));
         let names = include_str!("../../../data/actions.tsv");
-        for (id, name) in READS.iter().chain(&OPTIONAL).chain(&QUIET).zip(["MINIGAME_MOVE_LR", "MINIGAME_MOVE_UD", "SCRIPT_RRIGHT", "SCRIPT_RUP", "SCRIPT_RS", "LOOK_LR", "LOOK_UD"]) {
+        for (id, name) in READS.iter().chain(&OPTIONAL).zip(["MINIGAME_MOVE_LR", "MINIGAME_MOVE_UD", "SCRIPT_RRIGHT", "SCRIPT_RUP", "SCRIPT_RS"]) {
             let line = names.lines().find(|l| l.starts_with(&alloc::format!("{id:#05x}\t"))).unwrap();
             assert!(line.trim_end().ends_with(&alloc::format!("\tINPUT_{name}")), "{line}");
         }
