@@ -352,10 +352,19 @@ impl Split {
         let upright = ay > 0.0 && ay >= MOSTLY * ax;
         match &mut self.levels {
             Some([left, right]) => {
-                if !sideways {
+                // Independent axes: up/down = left trigger, sideways = right trigger.
+                // When accumulated direction is ambiguous (diagonal/stale residue), use the
+                // instant movement's axis so one trigger's wobble never drags the other.
+                let inst_upright = dy.abs() > 0.0 && (dx == 0.0 || dy.abs() >= 2.0 * dx.abs());
+                let inst_sideways = dx.abs() > 0.0 && (dy == 0.0 || dx.abs() >= 2.0 * dy.abs());
+                let move_left = upright
+                    || (!sideways && (inst_upright || (!inst_sideways && dy.abs() >= dx.abs() && dy != 0.0)));
+                let move_right = sideways
+                    || (!upright && (inst_sideways || (!inst_upright && dx.abs() > dy.abs() && dx != 0.0)));
+                if move_left {
                     *left = (*left - dy / i.counts).clamp(0.0, 1.0);
                 }
-                if !upright {
+                if move_right {
                     *right = (*right + dx / i.counts).clamp(0.0, 1.0);
                 }
             }
