@@ -5,9 +5,9 @@
 /// What the game reads all the time while the cable is out: MINIGAME_MOVE_LR / MINIGAME_MOVE_UD
 /// (push, pull), SCRIPT_RUP (reset), SCRIPT_RS, SCRIPT_RRIGHT (exit)...
 const READS: [usize; 5] = [0x2F6, MOVE, 0x2BD, 0x2C6, 0x2C0];
-/// ...while it reads neither MOVE_LR nor SPRINT (on foot and in cutscenes it reads nearly
-/// everything).
-const QUIET: [usize; 2] = [0x41, 0x30];
+/// ...while it reads neither LOOK_LR nor LOOK_UD (on foot the camera is read every frame; the
+/// cable minigame drives look through the hook instead).
+const QUIET: [usize; 2] = [0x06, 0x07];
 /// MINIGAME_MOVE_UD: a read of it starts the look at the others.
 pub const MOVE: usize = 0x2F7;
 
@@ -68,7 +68,7 @@ mod tests {
         assert!(!guiding(|id| [0x2C0, 0x2C1, 0x2C2, 0x2C3, 0x2C4, 0x2C8, 0x2BE].contains(&id)));
         assert!(!guiding(|_| true) && !guiding(|_| false));
         let names = include_str!("../../../data/actions.tsv");
-        for (id, name) in READS.iter().chain(&QUIET).zip(["MINIGAME_MOVE_LR", "MINIGAME_MOVE_UD", "SCRIPT_RUP", "SCRIPT_RS", "SCRIPT_RRIGHT", "MOVE_LR", "SPRINT"]) {
+        for (id, name) in READS.iter().chain(&QUIET).zip(["MINIGAME_MOVE_LR", "MINIGAME_MOVE_UD", "SCRIPT_RUP", "SCRIPT_RS", "SCRIPT_RRIGHT", "LOOK_LR", "LOOK_UD"]) {
             let line = names.lines().find(|l| l.starts_with(&alloc::format!("{id:#05x}\t"))).unwrap();
             assert!(line.trim_end().ends_with(&alloc::format!("\tINPUT_{name}")), "{line}");
         }
